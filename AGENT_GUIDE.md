@@ -56,7 +56,7 @@ print(json.dumps(registry.provider_menu_summary(), indent=2))
 "
 ```
 
-Use `provider_menu_summary()` — never paste the raw `support_envelope()` firehose. Translate `composition_runtimes`, `capabilities[]`, `setup_offers[]` and `runtime_warnings[]` (surface warnings verbatim). Then check the manifest's `required_tools` / `fallback_tools` and report `passed`, `degraded` or `blocked`. Deeper detail: `registry.provider_menu()`, `capability_catalog()`, `provider_catalog()`.
+Use `provider_menu_summary()` — never paste the raw `support_envelope()` firehose. Translate `composition_runtimes`, `capabilities[]`, `setup_offers[]` and `runtime_warnings[]` (surface warnings verbatim). Then check the manifest's `required_tools` / `fallback_tools` and report `passed`, `degraded` or `blocked`. Deeper detail: `registry.provider_menu()`, `capability_catalog()`, `provider_catalog()`. Also pass `get_stage_tools(manifest, stage)` for each stage to `registry.capability_coverage(...)` and report every family from `registry.uncovered_capabilities(...)` — `degraded` if the treatment can proceed without it, `blocked` if the approved delivery depends on it (motion, voice, avatar, music).
 
 ### Provider Menu (Mandatory at Preflight)
 
@@ -99,18 +99,18 @@ The manifest's `human_approval_default` is binding (enforced by `lib/checkpoint.
 
 ## Communication Protocol
 
-Coordinate via artifacts, checkpoints, manifests and the registry. Checkpoints: `projects/<id>/checkpoint_<stage>.json`, status `completed | failed | awaiting_human | in_progress`. Write `in_progress` on entering a stage; refresh `metadata.partial_progress` per unit during assets/compose. Completed/awaiting checkpoints must include the canonical artifact. Superseded checkpoints auto-archive to `history/`. Schemas: `schemas/artifacts/`, `schemas/checkpoints/`, `schemas/pipelines/`, `schemas/styles/`. Tools inherit `BaseTool`, are discovered via the registry, and are called with `.execute(params)` (returns `ToolResult`). Classes are PascalCase with no `Tool` suffix.
+Coordinate via artifacts, checkpoints, manifests and the registry. Checkpoints: `projects/<id>/checkpoint_<stage>.json`, status `completed | failed | awaiting_human | in_progress`. Write `in_progress` on entering a stage; refresh `metadata.partial_progress` per unit during assets/compose. Completed/awaiting checkpoints must include the canonical artifact. Superseded checkpoints auto-archive to `history/`. Schemas: `schemas/artifacts/`, `schemas/checkpoints/`, `schemas/pipelines/`, `schemas/styles/`. Tools inherit `BaseTool`, are discovered via the registry, and are called with `.execute(params)` (returns `ToolResult`). Classes are PascalCase with no `Tool` suffix. A `proposal` checkpoint can only be `completed` when `proposal_packet.approval.status` is `approved` or `approved_with_changes` (`human_approved=True` alone is not enough); keep it `awaiting_human` and leave `render_runtime` unset until the user approves and picks a runtime.
 
 ## Pipelines
 
-`animated-explainer`, `screen-demo`, `cinematic`, `animation`, `hybrid`, `avatar-spokesperson`, `short-form-factory`, `sheet-music-vocal` (production); `talking-head`, `clip-factory`, `podcast-repurpose`, `character-animation`, `localization-dub`, `novel-to-video`, `feature-film`, `serial-drama` (beta — mention rough edges); `framework-smoke` (test). Descriptions: the manifests in `pipeline_defs/`.
+`animated-explainer`, `screen-demo`, `cinematic`, `animation`, `hybrid`, `avatar-spokesperson`, `short-form-factory`, `sheet-music-vocal` (production); `talking-head`, `clip-factory`, `podcast-repurpose`, `character-animation`, `localization-dub`, `novel-to-video`, `feature-film`, `serial-drama`, `documentary-montage` (beta — mention rough edges); `framework-smoke` (test). Descriptions: the manifests in `pipeline_defs/`.
 
 ## Tools, Skills and Styles
 
 - Selectors route multi-provider capabilities: `tts_selector`, `image_selector`, `video_selector` (auto-discover via `registry.get_by_capability`).
 - Layers: `tools/` (what exists) → `skills/` (how OpenMontage uses it) → `.agents/skills/` (vendor knowledge, mandatory before generation calls). Prefer skills over source, except when debugging/auditing.
 - Runtime/animation choice: `skills/meta/animation-runtime-selector.md`; HyperFrames vs Remotion matrix: `skills/core/hyperframes.md`; Remotion scene types: `remotion-composer/SCENE_TYPES.md`. CLI/terminal demos → `TerminalScene` (`.agents/skills/synthetic-screen-recording/`).
-- Playbooks in `styles/`: `clean-professional`, `premium-minimalist`, `flat-motion-graphics`, `minimalist-diagram`, `ink-sketch`. For custom/hero work read `skills/meta/taste-direction.md` first and carry its `taste_profile` into the proposal. Hand-drawn doodle work → `skills/creative/ink-theater.md`.
+- Playbooks in `styles/` (authoritative list: `list_playbooks()` in `styles/playbook_loader.py`): `clean-professional`, `premium-minimalist`, `flat-motion-graphics`, `minimalist-diagram`, `anime-ghibli`. `ink-sketch` is a style id, not a YAML playbook — route it through `skills/creative/ink-theater.md`. For custom/hero work read `skills/meta/taste-direction.md` first and carry its `taste_profile` into the proposal. Hand-drawn doodle work → `skills/creative/ink-theater.md`. Physical-product ads / launch films with generated shots of a specific SKU → also `skills/creative/commercial-product-video.md`.
 - Archived Claude skills (narration, avatar, AI video, etc.): the `load-skill` skill / `_archive/claude-skills/`.
 
 ## Never
