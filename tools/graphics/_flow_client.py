@@ -221,7 +221,7 @@ class FlowClient:
     def generate_image(self, prompt: str, timeout: float = 180.0) -> str:
         # Record before URLs
         raw_before = self.eval_js("""(() => {
-          return JSON.stringify(Array.from(document.querySelectorAll('img')).map(i => i.src).filter(s => s.includes('flow-content.google/image')));
+          return JSON.stringify(Array.from(document.querySelectorAll('img')).map(i => i.src).filter(s => (s.includes('flow-content.google/image') || s.includes('flow.google.com/asb/'))));
         })()""")
         before_urls = set(json.loads(raw_before or "[]"))
 
@@ -268,7 +268,7 @@ class FlowClient:
         while time.time() < deadline:
             state = self.eval_js("""(() => {
               const prog = (document.body.innerText.match(/\\d+%/g) || []).slice(-1);
-              const imgs = Array.from(document.querySelectorAll('img')).map(i => i.src).filter(s => s.includes('flow-content.google/image'));
+              const imgs = Array.from(document.querySelectorAll('img')).map(i => i.src).filter(s => (s.includes('flow-content.google/image') || s.includes('flow.google.com/asb/')));
               return JSON.stringify({prog: prog[0] || null, imgs: imgs});
             })()""")
             s = json.loads(state or "{}")
@@ -363,6 +363,22 @@ class FlowClient:
 
     def download_asset(self, url: str, dest: Path) -> Path:
         dest.parent.mkdir(parents=True, exist_ok=True)
+        if "flow.google.com/asb/" in url:
+            # Session-gated asset: only the logged-in tab can fetch it.
+            b64 = self.eval_js(
+                "(async () => {"
+                f"const r = await fetch({json.dumps(url)}, {{credentials: 'include'}});"
+                "if (!r.ok) return 'ERR ' + r.status;"
+                "const u = new Uint8Array(await r.arrayBuffer());"
+                "let s = ''; const n = 0x8000;"
+                "for (let i = 0; i < u.length; i += n) s += String.fromCharCode.apply(null, u.subarray(i, i + n));"
+                "return btoa(s);"
+                "})()"
+            )
+            if not isinstance(b64, str) or b64.startswith("ERR"):
+                raise RuntimeError(f"Flow asset fetch failed: {b64}")
+            dest.write_bytes(base64.b64decode(b64))
+            return dest
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=120) as r, open(dest, "wb") as f:
             while True:

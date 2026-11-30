@@ -154,6 +154,17 @@ python3 run_videos.py --config flow.json --output ./out
 - 생성 완료 감시: 본문의 `NN%` 진행률 표시가 사라지고 결과 요소(img/video)가
   늘어나면 완료. 이미지 생성은 30~60초, Lite 비디오는 수 분.
 
+## 최신 실측 노트 (2026-11)
+
+- 생성 이미지 주소가 `flow-content.google/image/…`에서 **`flow.google.com/asb/…`**로 바뀌었다. 이 주소는
+  세션이 필요해서 탭 안의 `fetch(…, {credentials: 'include'})`로만 받을 수 있고, 내용은 WebP다.
+  `tools/graphics/_flow_client.py`는 두 형식을 모두 인식하도록 수정됨.
+- Flow를 열면 프로젝트 목록(홈)이 뜬다. 프롬프트 입력창은 프로젝트 안에만 있으므로 먼저 프로젝트를 연다.
+- 롱폼·해설용 일러스트 세트는 `.agents/skills/flow-illustrations/`의 재개 가능한 배치 스크립트를 쓴다.
+- **0크레딧 비디오 모델이 없어졌다 (2026-11-26).** `Veo 3.1 - Lite [Lower Priority]`는 모델 목록에 없고,
+  `Veo 3.1 - Lite`는 4·6·8초 모두 5크레딧이다. 아래 "0크레딧 비디오 생성" 절은 더 이상 맞지 않는다.
+- 레퍼런스→이미지, 이미지→비디오, 크레딧 게이트는 `.agents/skills/flow-studio/`를 쓴다.
+
 ## 완료 판정 (가장 깨지지 않는 신호)
 
 생성 완료를 확인하는 방법으로 다음은 전부 실패 사례다:

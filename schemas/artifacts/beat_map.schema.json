@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "openmontage/artifacts/beat_map",
+  "title": "Beat Map",
+  "description": "Second-level beat timeline per episode. Durations are derived from dialogue length and beat counts and audited against the episode target, so the screenplay cannot silently exceed its budget.",
+  "type": "object",
+  "required": ["version", "series_ref", "episodes"],
+  "properties": {
+    "version": {"type": "string", "const": "1.0"},
+    "series_ref": {"type": "string"},
+    "episodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["episode_id", "target_seconds", "beats"],
+        "properties": {
+          "episode_id": {"type": "string", "pattern": "^EP[0-9]{3,}$"},
+          "target_seconds": {"type": "number", "minimum": 1},
+          "beats": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["beat_id", "kind", "start_seconds", "end_seconds"],
+              "properties": {
+                "beat_id": {"type": "string"},
+                "kind": {"type": "string", "enum": ["cold_open", "escalation", "reversal", "payoff", "hook", "cliffhanger"]},
+                "start_seconds": {"type": "number", "minimum": 0},
+                "end_seconds": {"type": "number", "minimum": 0},
+                "description": {"type": "string"},
+                "dialogue_chars": {"type": "integer", "minimum": 0},
+                "voiceover": {"type": "boolean"},
+                "close_shot": {"type": "boolean"}
+              },
+              "additionalProperties": false
+            }
+          },
+          "computed": {
+            "type": "object",
+            "properties": {
+              "estimated_seconds": {"type": "number", "minimum": 0},
+              "vo_share": {"type": "number", "minimum": 0, "maximum": 1},
+              "close_shot_share": {"type": "number", "minimum": 0, "maximum": 1},
+              "hook_beat_index": {"type": "integer", "minimum": 0}
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "metadata": {"type": "object"}
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "openmontage/artifacts/continuity_ledger",
+  "title": "Continuity Ledger",
+  "description": "Series continuity state: verbatim locks, state-change deltas, foreshadow/debt ledger, per-character identity strings and state variants, single-instance props, location references, and who knows what. Derived views must be regenerated from this file, never hand-edited.",
+  "type": "object",
+  "required": ["version", "series_ref", "characters", "locks"],
+  "properties": {
+    "version": {"type": "string", "const": "1.0"},
+    "series_ref": {"type": "string"},
+    "characters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["character_id", "identity_string", "alive"],
+        "properties": {
+          "character_id": {"type": "string"},
+          "identity_string": {"type": "string", "description": "30-50 words pasted verbatim into every prompt: demographic anchor, face-structure facts, one checkable landmark, hair spec, wardrobe anchor last. No mood adjectives, camera words, lookalikes or changing state."},
+          "landmark": {"type": "string"},
+          "alive": {"type": "boolean"},
+          "fixed": {
+            "type": "object",
+            "properties": {
+              "height": {"type": "string"},
+              "build": {"type": "string"},
+              "eye_height": {"type": "string"},
+              "hair_cut": {"type": "string"}
+            },
+            "additionalProperties": false
+          },
+          "wardrobe_layers": {"type": "array", "items": {"type": "string"}},
+          "state_variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["variant_id", "state"],
+              "properties": {
+                "variant_id": {"type": "string"},
+                "persona_id": {"type": "string"},
+                "state": {"type": "string"},
+                "episode_range": {
+                  "type": "object",
+                  "properties": {"start": {"type": "integer", "minimum": 1}, "end": {"type": "integer", "minimum": 1}},
+                  "additionalProperties": false
+                },
+                "wardrobe": {"type": "string"},
+                "injury": {"type": "string"}
+              },
+              "additionalProperties": false
+            }
+          },
+          "performance_baseline": {"type": "string"},
+          "reference_asset_ids": {"type": "array", "items": {"type": "string"}}
+        },
+        "additionalProperties": false
+      }
+    },
+    "locks": {
+      "type": "array",
+      "description": "Minimal noun phrases that must appear verbatim wherever the entity is prompted. Only constant visible facts get a lock; changing state does not.",
+      "items": {
+        "type": "object",
+        "required": ["lock_id", "entity_ref", "phrase"],
+        "properties": {
+          "lock_id": {"type": "string"},
+          "entity_ref": {"type": "string"},
+          "phrase": {"type": "string"},
+          "scope": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "deltas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["delta_id", "subject_ref", "before", "after", "cause_ref", "effective_from_episode"],
+        "properties": {
+          "delta_id": {"type": "string"},
+          "subject_ref": {"type": "string"},
+          "before": {"type": "string"},
+          "after": {"type": "string"},
+          "cause_ref": {"type": "string"},
+          "effective_from_episode": {"type": "integer", "minimum": 1},
+          "affected_shots": {"type": "array", "items": {"type": "string"}}
+        },
+        "additionalProperties": false
+      }
+    },
+    "foreshadow": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "plant_episode", "status"],
+        "properties": {
+          "id": {"type": "string"},
+          "description": {"type": "string"},
+          "plant_episode": {"type": "integer", "minimum": 1},
+          "payoff_episode": {"type": "integer", "minimum": 1},
+          "status": {"type": "string", "enum": ["open", "paid", "overdue"]}
+        },
+        "additionalProperties": false
+      }
+    },
+    "props": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["prop_id"],
+        "properties": {
+          "prop_id": {"type": "string"},
+          "single_instance": {"type": "boolean", "description": "One object, one count, one exclusive state at a time."},
+          "holder_ref": {"type": "string"},
+          "state": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "locations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["location_id"],
+        "properties": {
+          "location_id": {"type": "string"},
+          "fixed_geography": {"type": "string"},
+          "light_by_time_of_day": {"type": "string"},
+          "reference_views": {"type": "array", "items": {"type": "string"}}
+        },
+        "additionalProperties": false
+      }
+    },
+    "world_rules": {"type": "array", "items": {"type": "string"}},
+    "knowledge": {
+      "type": "object",
+      "properties": {
+        "author_truth": {"type": "array", "items": {"type": "string"}},
+        "reader_known": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    },
+    "metadata": {"type": "object"}
+  },
+  "additionalProperties": false
+}

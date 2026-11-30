@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "openmontage/artifacts/voice_bank",
+  "title": "Voice Bank",
+  "description": "Per-character voice record persisted across episodes: engine, approved anchor sample, emotion presets and status. Engines are never substituted silently; a change is a new decision_log entry.",
+  "type": "object",
+  "required": ["version", "series_ref", "voices"],
+  "properties": {
+    "version": {"type": "string", "const": "1.0"},
+    "series_ref": {"type": "string"},
+    "voices": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["character_id", "engine", "status"],
+        "properties": {
+          "character_id": {"type": "string"},
+          "engine": {"type": "string", "description": "Tool name, e.g. a TTS tool from the registry."},
+          "language": {"type": "string"},
+          "anchor": {
+            "type": "object",
+            "properties": {
+              "path": {"type": "string"},
+              "text": {"type": "string", "description": "Transcript of the anchor sample."},
+              "source": {"type": "string", "enum": ["synthetic", "user_supplied_own_voice", "licensed_library"]},
+              "approved": {"type": "boolean"}
+            },
+            "additionalProperties": false
+          },
+          "emotion_presets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["emotion"],
+              "properties": {
+                "emotion": {"type": "string"},
+                "path": {"type": "string"},
+                "engine_params": {"type": "object"}
+              },
+              "additionalProperties": false
+            }
+          },
+          "status": {"type": "string", "enum": ["draft", "approved"]},
+          "notes": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "metadata": {"type": "object"}
+  },
+  "additionalProperties": false
+}

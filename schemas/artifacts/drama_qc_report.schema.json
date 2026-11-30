@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "openmontage/artifacts/drama_qc_report",
+  "title": "Drama QC Report",
+  "description": "Review output for a pilot clip, an episode or the whole series. Every finding names its evidence, owning stage and rule tier; checks that did not run are declared, never silently skipped.",
+  "type": "object",
+  "required": ["version", "scope", "subject_id", "verdict", "findings"],
+  "properties": {
+    "version": {"type": "string", "const": "1.0"},
+    "scope": {"type": "string", "enum": ["pilot", "episode", "series"]},
+    "subject_id": {"type": "string", "description": "Shot id, episode id or series title."},
+    "verdict": {"type": "string", "enum": ["APPROVE", "APPROVE_WITH_NOTES", "REVISE", "PROVISIONAL"]},
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "severity", "evidence", "owner_stage", "rule_tier"],
+        "properties": {
+          "id": {"type": "string"},
+          "severity": {"type": "string", "enum": ["blocker", "major", "minor", "note"]},
+          "check_id": {"type": "string"},
+          "evidence": {"type": "string", "description": "Quote or measurement that supports the finding."},
+          "owner_stage": {"type": "string"},
+          "rule_tier": {"type": "string", "enum": ["structural_invariant", "craft_default"]},
+          "suggested_fix": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "description": "Best-of-N judgement for generated clips.",
+      "items": {
+        "type": "object",
+        "required": ["candidate_id", "scores"],
+        "properties": {
+          "candidate_id": {"type": "string"},
+          "scores": {
+            "type": "object",
+            "properties": {
+              "character_consistency": {"type": "number", "minimum": 0, "maximum": 10},
+              "spatial_consistency": {"type": "number", "minimum": 0, "maximum": 10},
+              "description_fidelity": {"type": "number", "minimum": 0, "maximum": 10}
+            },
+            "additionalProperties": false
+          },
+          "selected": {"type": "boolean"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "checks_skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["check_id", "reason"],
+        "properties": {"check_id": {"type": "string"}, "reason": {"type": "string"}},
+        "additionalProperties": false
+      }
+    },
+    "metadata": {"type": "object"}
+  },
+  "additionalProperties": false
+}

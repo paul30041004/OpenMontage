@@ -1,0 +1,32 @@
+{
+  "look_prompt": "Hand-painted East Asian ink wash and watercolor illustration filling the entire frame edge to edge, soft pigment bleed, visible paper grain, loose brush edges, restrained palette, quiet reverent mood, wide cinematic composition.",
+  "defaults": {
+    "image": { "aspect": "16:9", "model": "Nano Banana 2.1" },
+    "video": { "aspect": "16:9", "model": "Veo 3.1 - Lite", "duration": "4s" }
+  },
+  "jobs": [
+    {
+      "id": "anchor",
+      "kind": "image",
+      "prompt": "Medium close-up at golden hour. A white dove glides toward the open window of a large wooden ark, holding a small olive leaf in its beak. The dove sits in the right third of the frame; the left third shows the dark weathered timber wall of the ark. Palette of warm gold, ochre, cream and olive."
+    },
+    {
+      "id": "ark-wide",
+      "kind": "image",
+      "refs": ["anchor"],
+      "prompt": "The same wooden ark as in the reference image, seen from farther away, resting on dry ochre ground under a clear morning sky. Palette of ochre, cream and soft blue."
+    },
+    {
+      "id": "dove-clip",
+      "kind": "video",
+      "start": "anchor",
+      "prompt": "Keep the first frame exactly. The dove beats its wings slowly and glides a little closer to the window, very slow push-in, soft golden light."
+    },
+    {
+      "id": "sea-clip",
+      "kind": "video",
+      "refs": ["anchor"],
+      "prompt": "The white dove from the reference image flies across a calm golden sea at sunset, slow steady tracking shot."
+    }
+  ]
+}
