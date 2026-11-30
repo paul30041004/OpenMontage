@@ -63,7 +63,7 @@ class FreesoundMusic(BaseTool):
     ]
     not_good_for = [
         "full produced songs with vocals",
-        "commercially licensed music (check individual CC licenses)",
+        "commercially licensed music beyond CC0 / CC BY (non-commercial licenses are filtered out by default)",
         "offline use",
     ]
 
@@ -93,6 +93,11 @@ class FreesoundMusic(BaseTool):
                 "type": "string",
                 "description": "File path to save the downloaded MP3",
             },
+            "commercial_only": {
+                "type": "boolean",
+                "default": True,
+                "description": "Drop non-commercial licenses (CC BY-NC, Sampling+) so the result is usable in monetized videos",
+            },
         },
     }
 
@@ -100,7 +105,7 @@ class FreesoundMusic(BaseTool):
         cpu_cores=1, ram_mb=256, vram_mb=0, disk_mb=50, network_required=True
     )
     retry_policy = RetryPolicy(max_retries=2, retryable_errors=["rate_limit", "timeout"])
-    idempotency_key_fields = ["query", "min_duration", "max_duration"]
+    idempotency_key_fields = ["query", "min_duration", "max_duration", "commercial_only"]
     side_effects = ["writes audio file to output_path", "calls Freesound API"]
     user_visible_verification = [
         "Listen to downloaded track for mood and quality",
@@ -200,7 +205,25 @@ class FreesoundMusic(BaseTool):
             data = json.loads(response.read().decode("utf-8"))
 
         results = data.get("results", [])
+        if inputs.get("commercial_only", True):
+            results = [r for r in results if self.commercial_ok(r.get("license"))]
         return results
+
+    @staticmethod
+    def commercial_ok(license_value: str | None) -> bool:
+        """True for CC0 / CC BY; False for NonCommercial or Sampling+ (or unknown).
+
+        Freesound reports the license as a Creative Commons URL
+        (e.g. http://creativecommons.org/licenses/by-nc/4.0/) or a name.
+        """
+        if not license_value:
+            return False
+        lic = license_value.lower()
+        if "-nc" in lic or "noncommercial" in lic or "non-commercial" in lic or "sampling" in lic:
+            return False
+        return "publicdomain/zero" in lic or "/licenses/by/" in lic or lic in (
+            "creative commons 0", "attribution", "cc0", "cc-by",
+        )
 
     def _download(self, sound: dict, inputs: dict[str, Any], api_key: str) -> Path:
         """Download the HQ MP3 preview of a Freesound sound."""
