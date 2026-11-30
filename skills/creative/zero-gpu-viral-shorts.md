@@ -44,8 +44,7 @@ This workflow eliminates all expensive cloud API costs and heavy GPU VRAM requir
 ```python
 from tools.audio.edge_tts_tool import EdgeTTS
 
-tts = EdgeTTS()
-result = tts.execute({
+result = EdgeTTS().execute({
     "text": "당신이 방금 스크롤을 내린 건 당신의 의지가 아닙니다.",
     "voice": "ko-KR-InJoonNeural", # Or ko-KR-SunHiNeural / en-US-ChristopherNeural
     "rate": "+10%",                # Slightly brisk for Shorts retention
@@ -58,8 +57,7 @@ result = tts.execute({
 ```python
 from tools.video.beat_sync_cutter import BeatSyncCutter
 
-cutter = BeatSyncCutter()
-beat_result = cutter.execute({
+beat_result = BeatSyncCutter().execute({
     "audio_path": "projects/<project_id>/assets/music/bgm.mp3",
     "cut_frequency": "every_4_beats",  # Fast kinetic cuts
     "target_duration_seconds": 60.0
@@ -72,8 +70,7 @@ Use `pexels_video` or `direct_clip_search` for targeted B-roll:
 ```python
 from tools.video.pexels_video import PexelsVideo
 
-pv = PexelsVideo()
-pv.execute({
+PexelsVideo().execute({
     "query": "neon digital brain neural tech",
     "orientation": "portrait", # 9:16 for vertical Shorts
     "per_page": 3,

@@ -48,8 +48,7 @@ Generate a retention-optimized script completely offline:
 ```python
 from tools.graphics.mlx_lm_writer import MLXLMWriter
 
-writer = MLXLMWriter()
-result = writer.execute({
+result = MLXLMWriter().execute({
     "prompt": "Write a 60-second YouTube Short script about why black holes bend time. Include 3-second hook and 5 punchy scenes.",
     "model_path": "mlx-community/Qwen2.5-7B-Instruct-4bit",
     "max_tokens": 800
@@ -62,8 +61,7 @@ Synthesize rich, expressive audio using Apple Silicon MPS:
 ```python
 from tools.audio.voxcpm_tts import VoxCPMTTS
 
-vox = VoxCPMTTS()
-vox.execute({
+VoxCPMTTS().execute({
     "text": script_text,
     "voice_design": "(deep, cinematic Korean narrator with philosophical warmth)",
     "emotion": "신비롭고 웅장하며 깊은 감동을 주듯이",
@@ -77,8 +75,7 @@ Extract word-level timestamps on Apple Silicon Metal in seconds:
 ```python
 from tools.analysis.mlx_whisper_transcriber import MLXWhisperTranscriber
 
-whisper = MLXWhisperTranscriber()
-stt_result = whisper.execute({
+stt_result = MLXWhisperTranscriber().execute({
     "input_path": "projects/<project_id>/assets/audio/narration.wav",
     "model_path": "mlx-community/whisper-large-v3-turbo",
     "word_timestamps": True,
@@ -92,8 +89,7 @@ Verify visual composition of downloaded footage or generated stills:
 ```python
 from tools.analysis.mlx_vlm_analyzer import MLXVLMAnalyzer
 
-vlm = MLXVLMAnalyzer()
-qa_result = vlm.execute({
+qa_result = MLXVLMAnalyzer().execute({
     "image_path": "projects/<project_id>/assets/images/scene_01_frame.png",
     "prompt": "Is the text clearly legible? Does the color palette convey a cinematic cosmic mood?",
     "model_path": "mlx-community/Qwen2-VL-7B-Instruct-4bit"

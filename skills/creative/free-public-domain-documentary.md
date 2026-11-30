@@ -44,10 +44,9 @@ Instead of relying on generic AI hallucinations or watermarked stock sites, pull
 ```python
 from tools.video.direct_clip_search import DirectClipSearch
 
-dcs = DirectClipSearch()
 
 # Space & Science Documentaries (NASA / ESA)
-dcs.execute({
+DirectClipSearch().execute({
     "queries": [
         "Apollo 11 lunar surface moon landing",
         "James Webb space telescope deep field nebula",
@@ -55,11 +54,11 @@ dcs.execute({
     ],
     "sources": ["nasa", "esa", "wikimedia"],
     "clips_per_query": 2,
-    "download_dir": "projects/<project_id>/assets/video"
+    "output_dir": "projects/<project_id>/assets/video"
 })
 
 # Historical & Geopolitical Documentaries (Archive.org / NARA / LOC)
-dcs.execute({
+DirectClipSearch().execute({
     "queries": [
         "1960s Cold War mission control footage",
         "Industrial revolution factory machinery vintage",
@@ -67,7 +66,7 @@ dcs.execute({
     ],
     "sources": ["archive_org", "nara", "loc"],
     "clips_per_query": 2,
-    "download_dir": "projects/<project_id>/assets/video"
+    "output_dir": "projects/<project_id>/assets/video"
 })
 ```
 

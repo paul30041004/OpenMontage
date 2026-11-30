@@ -94,10 +94,9 @@ PYTHONPATH=. ./.venv/bin/python tools/audio/build_voice_library.py --list
 ```python
 from tools.audio.voice_library_tts import VoiceLibraryTTS
 
-tts = VoiceLibraryTTS()
 
 # 코미디 보이스로 클론
-tts.execute({
+VoiceLibraryTTS().execute({
     "text": "이거 진짜 대박이에요!",
     "voice": "comedy_over",   # 75개 중 선택
     "output_path": "assets/audio/seg_01.wav",

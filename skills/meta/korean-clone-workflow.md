@@ -112,8 +112,7 @@ For best Korean clone results, the reference audio MUST meet these criteria:
 **Always transcribe first**:
 ```python
 from tools.analysis.transcriber import Transcriber
-t = Transcriber()
-r = t.execute({"input_path": REF, "language": "ko", "model": "tiny"})
+r = Transcriber().execute({"input_path": REF, "language": "ko", "model_size": "tiny"})
 ref_text = " ".join(s["text"].strip() for s in r.data["segments"]).strip()
 ```
 
@@ -123,10 +122,9 @@ ref_text = " ".join(s["text"].strip() for s in r.data["segments"]).strip()
 ```python
 from tools.tool_registry import registry
 registry.discover()
-voxcpm = registry._tools["voxcpm_tts"]
 
 # 1) Anchor first
-voxcpm.execute({
+registry.get("voxcpm_tts").execute({
     "text": "<first segment text>",
     "voice_design": "(warm mature male narrator, deep and clear)",
     "emotion": "차분하고 신뢰감 있는 뉴스 앵커 톤",
@@ -136,7 +134,7 @@ voxcpm.execute({
 
 # 2) Batch clone (same anchor for every segment)
 for i, text in enumerate(segments):
-    voxcpm.execute({
+    registry.get("voxcpm_tts").execute({
         "text": text,
         "reference_audio": "projects/<name>/assets/audio/voxcpm_anchor.wav",
         "device": "mps",
@@ -146,10 +144,9 @@ for i, text in enumerate(segments):
 
 ### qwen3_local (premium Korean timbre + clone)
 ```python
-qwen3 = registry._tools["qwen3_tts_local"]
 
 # Clone mode
-qwen3.execute({
+registry.get("qwen3_tts_local").execute({
     "mode": "clone",
     "text": "<korean text>",
     "reference_audio": "<absolute path to ref wav>",
@@ -159,7 +156,7 @@ qwen3.execute({
 })
 
 # Or premium speaker (no reference needed)
-qwen3.execute({
+registry.get("qwen3_tts_local").execute({
     "mode": "custom_voice",
     "text": "<korean text>",
     "speaker": "Sohee",
@@ -171,8 +168,7 @@ qwen3.execute({
 
 ### omnivoice (multilingual + fast)
 ```python
-omni = registry._tools["omnivoice_tts"]
-omni.execute({
+registry.get("omnivoice_tts").execute({
     "text": "<korean text>",
     "language": "ko",
     "reference_audio": "<absolute path to ref wav>",
@@ -243,10 +239,9 @@ For automated routing, restrict `tts_selector` to the four engines:
 ```python
 from tools.tool_registry import registry
 registry.discover()
-selector = registry._tools["tts_selector"]
 
 # Quality-first, voxcpm
-selector.execute({
+registry.get("tts_selector").execute({
     "text": "<text>",
     "preferred_provider": "voxcpm",
     "allowed_providers": ["voxcpm", "qwen3_local", "omnivoice", "ice012"],
@@ -254,7 +249,7 @@ selector.execute({
 })
 
 # Speed-first, ice012
-selector.execute({
+registry.get("tts_selector").execute({
     "text": "<text>",
     "preferred_provider": "ice012",
     "allowed_providers": ["voxcpm", "qwen3_local", "omnivoice", "ice012"],

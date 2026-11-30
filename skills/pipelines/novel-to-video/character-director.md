@@ -36,7 +36,7 @@ For each in-scope cast member, confirm:
 Call `character_consistency_builder` with `operation: "generate_frames"`:
 
 ```python
-builder.execute({
+registry.get("character_consistency_builder").execute({
     "operation": "generate_frames",
     "characters": [
         {"id": c["id"], "role": c["role"], "appearance": c["appearance"]}
