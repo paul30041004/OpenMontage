@@ -1,0 +1,355 @@
+name: serial-drama
+version: "0.1"
+description: >
+  Serialized AI micro-drama production for many episodes (typically 1-3 minutes each),
+  built from patterns surveyed across open-source short-drama workflows and re-designed
+  clean-room. A series-level layer (series bible, episode plans, continuity ledger) sits
+  above per-shot generation: accepted rhythm profile, hook and paywall planning, verbatim
+  continuity locks, paper-validated shot tables, a paid pilot clip before any batch,
+  stale-aware regeneration, best-of-N consistency judging, per-character voice banks and
+  series-level review. One project is one production batch (a conflict unit, typically
+  8-20 episodes); the series bible and continuity ledger carry state between batches.
+category: custom
+stability: beta
+default_checkpoint_policy: guided
+
+reference_input:
+  supported: true
+  analysis_depth: standard
+  analysis_tools:
+    - video_analyzer
+    - transcriber
+    - video_downloader
+    - scene_detect
+    - frame_sampler
+
+orchestration:
+  mode: executive-producer
+  skill: pipelines/serial-drama/executive-producer
+  budget_default_usd: 20.00
+  max_revisions_per_stage: 3
+  max_send_backs: 3
+  max_wall_time_minutes: 240
+
+extensions:
+  custom_scripts: true
+  custom_playbooks: true
+  custom_skills: true
+  custom_tools: false
+
+required_skills:
+  - pipelines/serial-drama/executive-producer
+  - pipelines/serial-drama/idea-director
+  - pipelines/serial-drama/series-plan-director
+  - pipelines/serial-drama/episode-plan-director
+  - pipelines/serial-drama/screenplay-director
+  - pipelines/serial-drama/continuity-director
+  - pipelines/serial-drama/shot-design-director
+  - pipelines/serial-drama/pilot-director
+  - pipelines/serial-drama/asset-director
+  - pipelines/serial-drama/shot-qc-director
+  - pipelines/serial-drama/audio-director
+  - pipelines/serial-drama/edit-director
+  - pipelines/serial-drama/compose-director
+  - pipelines/serial-drama/series-review-director
+  - pipelines/serial-drama/publish-director
+  - meta/reviewer
+  - meta/checkpoint-protocol
+  - meta/taste-direction
+
+compatible_playbooks:
+  recommended:
+    - cinematic
+  also_works:
+    - clean-professional
+  custom_allowed: true
+
+stages:
+  - name: idea
+    skill: pipelines/serial-drama/idea-director
+    produces:
+      - brief
+      - decision_log
+    tools_available: []
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Episode format, aspect ratio, language, batch size and budget are explicit
+      - Source material (novel, outline, original idea) and its rights are stated
+      - Composition runtime options are presented and a render_runtime_selection decision is logged
+    success_criteria:
+      - Schema-valid brief and decision_log artifacts
+      - Spending authority and the paid-generation gate are recorded
+
+  - name: series_plan
+    skill: pipelines/serial-drama/series-plan-director
+    required_artifacts_in:
+      - brief
+    produces:
+      - series_bible
+    tools_available:
+      - web_search
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Premise, repeatable conflict engine and conflict-unit chain are coherent
+      - Rhythm profile numbers are proposed, with provenance, and accepted by the human
+      - Paywall plan sits on unit seams and respects the declared spacing policy
+    success_criteria:
+      - Schema-valid series_bible artifact
+      - rhythm_profile.status is accepted before any check is enforced
+
+  - name: episode_plan
+    skill: pipelines/serial-drama/episode-plan-director
+    required_artifacts_in:
+      - series_bible
+    produces:
+      - episode_plan
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Every episode ends in an irreversible state change and hands off a state
+      - No three adjacent episodes share a conflict signature
+      - Debts opened are paid in a named later episode
+    success_criteria:
+      - Schema-valid episode_plan artifact
+      - Hook types are within tolerance of hook_mix_targets
+
+  - name: screenplay
+    skill: pipelines/serial-drama/screenplay-director
+    required_artifacts_in:
+      - series_bible
+      - episode_plan
+    produces:
+      - script
+      - beat_map
+    tools_available:
+      - transcriber
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - The hook lands within the first three beats and inside the accepted first-hook window
+      - Estimated duration is within tolerance of each episode target
+      - Voiceover share and close-shot share respect the accepted rhythm profile
+    success_criteria:
+      - Schema-valid script and beat_map artifacts
+      - Every section id is prefixed by its episode id
+
+  - name: continuity
+    skill: pipelines/serial-drama/continuity-director
+    required_artifacts_in:
+      - series_bible
+      - episode_plan
+      - script
+    produces:
+      - continuity_ledger
+    tools_available:
+      - image_selector
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Every extracted entity is linked to an existing record or confirmed as new
+      - Identity strings are 30-50 words, verbatim-pasteable and free of changing state
+      - Foreshadow items have planned payoff episodes
+    success_criteria:
+      - Schema-valid continuity_ledger artifact
+      - Locks exist only for constant visible facts
+
+  - name: shot_design
+    skill: pipelines/serial-drama/shot-design-director
+    required_artifacts_in:
+      - script
+      - beat_map
+      - continuity_ledger
+    produces:
+      - shot_table
+      - scene_plan
+    tools_available:
+      - frame_sampler
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Every row passes the paper render check before any paid generation
+      - Each row has one primary action and at most 2-3 face beats
+      - References are role-tagged with usage tags; display boards never serve as video references
+    success_criteria:
+      - Schema-valid shot_table and scene_plan artifacts
+      - readiness.ready is true for every shot to be generated
+
+  - name: pilot
+    skill: pipelines/serial-drama/pilot-director
+    required_artifacts_in:
+      - shot_table
+      - continuity_ledger
+    produces:
+      - asset_manifest
+      - drama_qc_report
+      - production_state
+    tools_available:
+      - video_selector
+      - seedance_video
+      - kling_video
+      - veo_video
+      - shot_qc
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - The first paid generation is the single hardest shot of the batch
+      - Provider, model, cost and sample status are announced before generation
+      - The pilot is reviewed against its paper render before the batch is unlocked
+    success_criteria:
+      - Schema-valid asset_manifest, drama_qc_report (scope pilot) and production_state
+      - production_state.pilot.status is approved before the assets stage
+
+  - name: assets
+    skill: pipelines/serial-drama/asset-director
+    required_artifacts_in:
+      - shot_table
+      - production_state
+    produces:
+      - asset_manifest
+      - production_state
+    tools_available:
+      - video_selector
+      - seedance_video
+      - kling_video
+      - veo_video
+      - h3_max_video
+      - comfyui_video
+      - image_selector
+      - video_trimmer
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Only shots whose readiness is true and whose inputs are not stale are generated
+      - Reroll counts, models, seeds and reference ids are logged per take
+      - Batch size and retries stay inside the approved spending envelope
+    success_criteria:
+      - Schema-valid asset_manifest and production_state artifacts
+      - Source hashes recorded so upstream changes mark dependents stale
+
+  - name: shot_qc
+    skill: pipelines/serial-drama/shot-qc-director
+    required_artifacts_in:
+      - asset_manifest
+      - shot_table
+      - continuity_ledger
+    produces:
+      - drama_qc_report
+    tools_available:
+      - shot_qc
+      - frame_sampler
+      - video_understand
+    checkpoint_required: true
+    human_approval_default: false
+    review_focus:
+      - Candidate takes are judged on character, spatial and description fidelity
+      - The drift checklist is walked per episode and findings carry evidence
+      - Skipped checks are declared
+    success_criteria:
+      - Schema-valid drama_qc_report (scope episode)
+      - A selected take exists for every shot or a documented blocker
+
+  - name: audio
+    skill: pipelines/serial-drama/audio-director
+    required_artifacts_in:
+      - script
+      - asset_manifest
+    produces:
+      - voice_bank
+    tools_available:
+      - tts_selector
+      - voice_library_tts
+      - voice_anchor_cleaner
+      - tts_hallucination_guard
+      - transcriber
+      - lip_sync
+      - music_gen
+      - audio_enhance
+      - audio_mixer
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Every speaking character has an approved voice anchor and a named engine
+      - Cloned voices are the user's own voice or licensed, never an unconsented third party
+      - Independent transcription matches the script for every generated line
+    success_criteria:
+      - Schema-valid voice_bank artifact
+      - No silent engine substitution; changes are logged in decision_log
+
+  - name: edit
+    skill: pipelines/serial-drama/edit-director
+    required_artifacts_in:
+      - asset_manifest
+      - script
+      - beat_map
+    produces:
+      - edit_decisions
+    tools_available:
+      - scene_detect
+      - video_stitch
+      - subtitle_gen
+      - audio_mixer
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Cut order follows the beat map and respects episode runtime budgets
+      - render_runtime matches the approved render_runtime_selection decision
+      - Subtitles stay inside platform-safe zones
+    success_criteria:
+      - Schema-valid edit_decisions artifact
+
+  - name: compose
+    skill: pipelines/serial-drama/compose-director
+    required_artifacts_in:
+      - edit_decisions
+      - asset_manifest
+    produces:
+      - render_report
+    tools_available:
+      - video_compose
+      - hyperframes_compose
+      - longform_scene_assembler
+      - chunk_render
+      - videotoolbox_encoder
+    checkpoint_required: true
+    human_approval_default: false
+    review_focus:
+      - Each episode renders at the target aspect ratio and runtime
+      - ffprobe confirms streams and durations for every episode file
+    success_criteria:
+      - Schema-valid render_report artifact
+
+  - name: series_review
+    skill: pipelines/serial-drama/series-review-director
+    required_artifacts_in:
+      - render_report
+      - continuity_ledger
+      - episode_plan
+    produces:
+      - drama_qc_report
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Foreshadow items are not overdue and no dead character speaks later
+      - Conflict signatures do not repeat across three adjacent episodes
+      - Hook mix and paywall placement match the series bible within tolerance
+    success_criteria:
+      - Schema-valid drama_qc_report (scope series) with a verdict
+
+  - name: publish
+    skill: pipelines/serial-drama/publish-director
+    required_artifacts_in:
+      - render_report
+      - drama_qc_report
+    produces:
+      - publish_log
+    optional_tools:
+      - export_bundle
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Only episodes whose reviews are approved are packaged
+      - Episode order, titles and paywall flags match the episode plan
+    success_criteria:
+      - Schema-valid publish_log artifact

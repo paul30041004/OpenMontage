@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "openmontage/artifacts/episode_plan",
+  "title": "Episode Plan",
+  "description": "Per-episode plan for one production batch: entry/exit/handoff state, hook and cliffhanger, conflict signature, and the debts each episode opens or pays. Episodes are cut by irreversible state change and payoff density, not by chapter or word count.",
+  "type": "object",
+  "required": ["version", "series_ref", "episodes"],
+  "properties": {
+    "version": {"type": "string", "const": "1.0"},
+    "series_ref": {"type": "string", "description": "Title or id of the series_bible this batch inherits from."},
+    "batch_id": {"type": "string"},
+    "episodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["episode_id", "unit_id", "target_seconds", "entry_state", "exit_state", "hook", "conflict_signature"],
+        "properties": {
+          "episode_id": {"type": "string", "pattern": "^EP[0-9]{3,}$"},
+          "unit_id": {"type": "string"},
+          "title": {"type": "string"},
+          "target_seconds": {"type": "number", "minimum": 1},
+          "entry_state": {"type": "string", "description": "What is true when the episode opens."},
+          "exit_state": {"type": "string", "description": "What is irreversibly different when it closes."},
+          "handoff_state": {"type": "string", "description": "What the next episode inherits."},
+          "outgoing_pressure": {"type": "string"},
+          "recap": {"type": "string", "description": "Opening recap/cold-open line tying to the previous episode, if any."},
+          "hook": {
+            "type": "object",
+            "required": ["type", "description"],
+            "properties": {
+              "type": {"type": "string", "enum": ["emotional", "suspense", "crisis", "information", "reversal"]},
+              "description": {"type": "string"},
+              "within_seconds": {"type": "number", "minimum": 0}
+            },
+            "additionalProperties": false
+          },
+          "cliffhanger": {"type": "string"},
+          "paywall_flag": {"type": "boolean"},
+          "conflict_signature": {
+            "type": "object",
+            "required": ["pressure_pattern", "resolution_pattern"],
+            "properties": {
+              "pressure_pattern": {"type": "string"},
+              "resolution_pattern": {"type": "string"}
+            },
+            "additionalProperties": false
+          },
+          "reversal_tag": {"type": "string"},
+          "debts_opened": {"type": "array", "items": {"type": "string"}},
+          "debts_paid": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["debt_id"],
+              "properties": {"debt_id": {"type": "string"}, "opened_in": {"type": "string"}},
+              "additionalProperties": false
+            }
+          },
+          "status": {"type": "string", "enum": ["planned", "scripted", "produced", "approved"]}
+        },
+        "additionalProperties": false
+      }
+    },
+    "metadata": {"type": "object"}
+  },
+  "additionalProperties": false
+}

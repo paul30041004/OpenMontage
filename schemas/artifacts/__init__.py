@@ -36,6 +36,15 @@ ARTIFACT_NAMES = [
     "story_bible",
     "vpd_manifest",
     "motion_proxy",
+    # serial-drama pipeline (series-level continuity and long-form drama QC)
+    "series_bible",
+    "episode_plan",
+    "continuity_ledger",
+    "beat_map",
+    "shot_table",
+    "drama_qc_report",
+    "production_state",
+    "voice_bank",
 ]
 
 

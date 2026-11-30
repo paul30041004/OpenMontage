@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "openmontage/artifacts/production_state",
+  "title": "Production State",
+  "description": "State and references only: which artifacts exist, what each depends on, content hashes, stale flags, approvals, pilot status and the paid-spend envelope. When an upstream artifact's hash changes, dependents are marked stale and need re-approval before further paid generation.",
+  "type": "object",
+  "required": ["version", "series_ref", "artifacts"],
+  "properties": {
+    "version": {"type": "string", "const": "1.0"},
+    "series_ref": {"type": "string"},
+    "batch_id": {"type": "string"},
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "path", "hash"],
+        "properties": {
+          "name": {"type": "string"},
+          "path": {"type": "string"},
+          "hash": {"type": "string"},
+          "depends_on": {"type": "array", "items": {"type": "string"}},
+          "stale": {"type": "boolean"},
+          "approved": {"type": "boolean"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "approvals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["gate", "status"],
+        "properties": {
+          "gate": {"type": "string"},
+          "status": {"type": "string", "enum": ["pending", "approved", "rejected"]},
+          "at": {"type": "string"},
+          "note": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "pilot": {
+      "type": "object",
+      "properties": {
+        "shot_id": {"type": "string"},
+        "status": {"type": "string", "enum": ["pending", "approved", "rejected"]},
+        "report_ref": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "spend": {
+      "type": "object",
+      "properties": {
+        "approved_usd": {"type": "number", "minimum": 0},
+        "spent_usd": {"type": "number", "minimum": 0},
+        "retries_approved": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    },
+    "stale_shots": {"type": "array", "items": {"type": "string"}},
+    "metadata": {"type": "object"}
+  },
+  "additionalProperties": false
+}
