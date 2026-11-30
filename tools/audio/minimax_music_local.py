@@ -51,8 +51,9 @@ class MiniMaxMusicLocal(BaseTool):
 
     dependencies = [f"path:{PYTHON_BIN}"]
     install_instructions = (
-        "Requires mlx-audio in ~/fish-clean-venv. Model weights "
-        "(mlx-community/MiniMax-Music3-4bit) download automatically on first use."
+        "DISABLED by user request. The MiniMax Music 3 weights have been deleted. "
+        "Use YuE2 (local-webui/engines.py:run_music) or ACE-Step 1.5 "
+        "(local-webui/engines.py:run_acestep) for local music generation instead."
     )
     fallback = "google_music"
     fallback_tools = ["google_music", "pixabay_music", "minimax_music"]
@@ -130,8 +131,10 @@ class MiniMaxMusicLocal(BaseTool):
     retry_policy = RetryPolicy(max_retries=1, retryable_errors=["timeout"])
 
     def get_status(self) -> ToolStatus:
-        if Path(PYTHON_BIN).exists():
-            return ToolStatus.AVAILABLE
+        # Disabled by user request (2026-10-20): MiniMax Music 3 weights were
+        # deleted to enforce the local YuE2 / ACE-Step-only music policy.
+        # Returning UNAVAILABLE keeps this tool out of preflight and prevents
+        # the ~15GB model from being re-downloaded on first use.
         return ToolStatus.UNAVAILABLE
 
     def estimate_cost(self, inputs: dict[str, Any]) -> float:
