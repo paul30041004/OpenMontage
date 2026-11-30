@@ -372,10 +372,10 @@ class FlowHarness:
         self.wait(2.0)
         model_js = json.dumps(model_name)
         r = self._mouse_click_center(f"""(() => {{
-          const items = Array.from(document.querySelectorAll('cdk-overlay-container *'))
+          const items = Array.from(document.querySelectorAll('cdk-overlay-container *, .model-select-option *'))
             .filter(e => e.textContent && e.textContent.includes({model_js}) && e.children.length === 0);
           const item = items[items.length - 1];
-          if (!item) return 'model-not-found: ' + Array.from(document.querySelectorAll('cdk-overlay-container *')).filter(e => e.children.length===0 && e.textContent.trim()).slice(0,10).map(e=>e.textContent.trim().slice(0,30)).join('/');
+          if (!item) return 'model-not-found: ' + Array.from(document.querySelectorAll('cdk-overlay-container *, .model-select-option *')).filter(e => e.children.length===0 && e.textContent.trim()).slice(0,10).map(e=>e.textContent.trim().slice(0,30)).join('/');
           const target = item.closest('button, mat-option, [role=menuitem], [class*=option]') || item;
           const r = target.getBoundingClientRect();
           return JSON.stringify({{x: r.x + r.width/2, y: r.y + r.height/2}});
