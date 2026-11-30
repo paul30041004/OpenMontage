@@ -49,7 +49,8 @@ stages:
     produces:
       - score_manifest
       - decision_log
-    tools_available: []
+    tools_available:
+      - lilypond_engraver
     checkpoint_required: true
     human_approval_default: false
     review_focus:
@@ -131,6 +132,7 @@ stages:
       - render_report
     tools_available:
       - video_compose
+      - lilypond_engraver
     checkpoint_required: true
     human_approval_default: true
     review_focus:

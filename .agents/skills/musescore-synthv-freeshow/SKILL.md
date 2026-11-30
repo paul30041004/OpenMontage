@@ -93,6 +93,27 @@ python scripts/media_converter.py fs2svp edited_subtitles.json original_vocal.sv
 python scripts/media_converter.py bridge praise_score.mxl --outdir ./output --lyrics-file lyrics.txt
 ```
 
+### 3.2. 악보 조판 (LilyPond, `lilypond_engraver` 도구)
+
+MusicXML(.xml/.musicxml/.mxl), MIDI(.mid), LilyPond(.ly) 악보를 PDF / PNG / SVG 악보 이미지와 MIDI로 조판합니다.
+macOS 설치: `brew install lilypond` (musicxml2ly, midi2ly 포함). 한글 가사도 그대로 조판됩니다.
+
+```python
+from tools.tool_registry import registry
+registry.discover()
+r = registry.get("lilypond_engraver").execute({
+    "input_path": "score.mxl",          # .ly / .xml / .musicxml / .mxl / .mid
+    "output_dir": "projects/<id>/assets/score",
+    "formats": ["pdf", "png"],          # svg도 가능 (별도 백엔드로 한 번 더 렌더)
+    "png_resolution": 150,
+})
+# r.data["outputs"] -> {"pdf": [...], "png": [...페이지별], "midi": [...]}
+```
+
+- MusicXML 입력은 `.ly`로 변환한 뒤 조판하며, 기본으로 `\midi` 블록을 넣어 MIDI도 함께 만듭니다(`"midi": false`로 끔).
+- `.ly` 입력은 파일 안에 `\midi {}` 블록이 있을 때만 MIDI가 나옵니다.
+- 여러 페이지 PNG/SVG는 `이름-page1.png`, `이름-page2.png` … 로 나옵니다. 영상 장면에 악보를 띄울 때 이 PNG를 씁니다.
+
 ---
 
 ## 4. Python API 사용법
