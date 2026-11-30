@@ -166,8 +166,6 @@ class StemSeparator(BaseTool):
         ]
         if two_stems:
             args += ["--two-stems", two_stems]
-        else:
-            args += ["--stems", ",".join(inputs.get("stems", ["vocals", "drums", "bass", "other"]))]
         args.append(str(input_path))
 
         # Capture demucs console output (it prints progress to stdout).
@@ -190,9 +188,12 @@ class StemSeparator(BaseTool):
         else:
             matches = sorted(track_dir.glob("*.wav"))
 
+        # Demucs has no per-stem flag: it writes every stem, so filter here. Empty = all.
+        wanted = set(inputs.get("stems") or []) if not two_stems else set()
         stems = {}
         for wav in matches:
-            stems[wav.stem] = str(wav)
+            if not wanted or wav.stem in wanted:
+                stems[wav.stem] = str(wav)
 
         if not stems:
             return ToolResult(success=False, error="Demucs produced no stem files")
