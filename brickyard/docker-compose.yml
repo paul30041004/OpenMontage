@@ -1,0 +1,15 @@
+services:
+  brickyard:
+    build: .
+    image: openmontage/brickyard:0.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8790:8790"   # web UI, this Mac only
+    volumes:
+      - "/Volumes/My Passport/OpenMontage/brickyard:/data"
+    environment:
+      # File events from a macOS bind mount are unreliable inside the VM, so poll.
+      BRICKYARD_POLLING: "1"
+      BRICKYARD_SETTLE_SECONDS: "10"
+    # Demucs + CLIP + MiniLM on CPU; raise if long songs get killed.
+    mem_limit: 8g

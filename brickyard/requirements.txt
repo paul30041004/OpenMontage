@@ -1,0 +1,14 @@
+# Pinned to the versions brickyard was tested with (2026-12-01). torch comes from
+# the CPU wheel index in the Dockerfile; on macOS install it normally (MPS).
+pixeltable==0.7.26
+scenedetect[opencv-headless]==0.7.3
+chonkie==1.7.0
+watchdog==7.1.1
+demucs==4.1.0
+librosa==1.0.1
+soundfile==0.14.0
+sentence-transformers==6.3.0
+transformers==5.24.1
+fastapi==0.165.0
+uvicorn==0.55.0
+python-multipart==0.0.34
