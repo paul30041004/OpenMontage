@@ -121,6 +121,41 @@ def create_app(watch: bool) -> FastAPI:
         watcher.enqueue(rows[0]["kind"], unit, force=True)
         return {"queued": unit.name}
 
+    @app.get("/api/evidence")
+    def evidence_list(limit: int = 50):
+        from . import evidence
+
+        return {"dir": str(evidence.EVIDENCE), "categories": evidence.CATEGORIES,
+                "verify": evidence.verify(), "records": evidence.recent(min(limit, 500))}
+
+    @app.post("/api/evidence")
+    async def evidence_add(category: str = Form(...), summary: str = Form(...),
+                           human_contribution: str = Form(""), tool: str = Form(""),
+                           files: List[UploadFile] = File(default=[])):
+        """Manual work record (e.g. hardware mastering session) with attached files."""
+        import tempfile
+
+        from . import evidence
+
+        if category not in evidence.CATEGORIES:
+            raise HTTPException(400, f"알 수 없는 분류: {category}")
+        with tempfile.TemporaryDirectory(prefix="evidence-") as tmp:
+            paths = []
+            for f in files:
+                if not f.filename:
+                    continue
+                p = Path(tmp) / _safe_name(f.filename)
+                with open(p, "wb") as out:
+                    while chunk := await f.read(1 << 20):
+                        out.write(chunk)
+                paths.append(p)
+            try:
+                rec = evidence.record(category, summary, {"source": "web-ui"}, attach=paths,
+                                      human_contribution=human_contribution, tool=tool)
+            except RuntimeError as exc:
+                raise HTTPException(503, str(exc))
+        return {"record": str(rec.relative_to(evidence.EVIDENCE)), "attachments": len(paths)}
+
     @app.get("/media")
     def media(path: str, download: bool = False):
         p = Path(path).resolve()

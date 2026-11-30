@@ -77,6 +77,20 @@ docker compose exec brickyard python -m brickyard status
 | `BRICKYARD_TEXT_EMBED_MODEL` | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` |
 | `BRICKYARD_POLLING` | `0` (Docker에서는 `1`) |
 
+## 작업 기록 (evidence)
+
+`brickyard/evidence.py`(표준 라이브러리만 사용)는 추가만 가능한 작업 기록 저장소입니다. 기본 위치는 `BRICKYARD_EVIDENCE_DIR`이고, 기본값은 `…/projects/music-pipeline/evidence`입니다.
+
+- 기록 하나는 `<분류>/<YYYY-MM>/<UTC시각>-<id>.json` 파일 하나이며, 읽기 전용으로 덮어쓰지 않습니다.
+- 첨부 파일은 `files/<sha256>.<ext>`에 내용 해시 이름으로 보관합니다.
+- `ledger.jsonl`의 각 줄에는 기록 해시와 바로 앞 줄의 해시가 들어 있어, 고치거나 지우면 `verify()`에서 드러납니다.
+- `LEDGER.md` 표에는 한 줄씩 덧붙입니다.
+- 자동 기록하는 곳은 세 군데입니다.
+  - `watcher.process()`: 브릭 분할 결과
+  - `local-webui/engines.py`의 `run_acestep`, `run_music`: 생성 기록과 결과 곡 첨부
+- 사람 작업은 웹 「작업 기록」 탭이나 `POST /api/evidence`로 남깁니다.
+- 테스트: `PYTHONPATH=. ../.venv/bin/python -m pytest tests/test_evidence.py`
+
 ## 알려진 한계
 
 - 음악 구간은 intro/verse/chorus가 아니라 비슷한 부분끼리 같은 글자(A, B, C)입니다. 첫 마디 첫 박 이전(인트로 일부)은 브릭이 되지 않습니다.

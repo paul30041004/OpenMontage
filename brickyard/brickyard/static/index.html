@@ -81,6 +81,7 @@ a { color: var(--accent); }
   <button data-tab="music">음악 브릭</button>
   <button data-tab="video">비디오 브릭</button>
   <button data-tab="text">텍스트 브릭</button>
+  <button data-tab="evidence">작업 기록</button>
 </nav>
 <main>
 
@@ -168,6 +169,34 @@ a { color: var(--accent); }
   <div class="list" id="t_list"></div>
 </section>
 
+<section id="evidence">
+  <div class="panel">
+    <div class="row">
+      <label class="f">분류<select id="e_cat">
+        <option value="mastering">마스터링</option><option value="arrangement">편곡</option>
+        <option value="composition">작곡</option><option value="recording">녹음</option>
+        <option value="edit">편집</option><option value="other">기타</option></select></label>
+      <label class="f" style="flex:1 1 260px">무엇을 했나<input id="e_sum" placeholder="예: 드럼·베이스 브릭 12개 하드웨어 마스터링 (SSL 버스 컴프 → 테이프)"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="f" style="flex:1 1 100%">사람이 한 결정·기여<input id="e_human" placeholder="예: 브릭 선택, 컴프 어택/릴리즈, EQ 커브, 레벨 직접 조정"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="f">사용 장비·프로그램<input id="e_tool" placeholder="예: SSL G, Tascam 테이프, Logic"></label>
+      <label class="f">첨부 파일 (세션, 마스터 파일, 사진 등)<input type="file" id="e_files" multiple></label>
+      <button class="b" id="e_go">기록 남기기</button>
+    </div>
+    <p class="hint">기록은 수정·삭제할 수 없게 저장되고(읽기 전용 + 해시 사슬), 첨부 파일은 내용 해시로 보관됩니다.
+       Brickyard의 브릭 분할과 로컬 음악 생성은 자동으로 기록됩니다.</p>
+    <div id="e_msg" class="hint"></div>
+  </div>
+  <div class="panel"><div id="e_verify"></div><div class="hint" id="e_dir"></div></div>
+  <div class="panel">
+    <table><thead><tr><th>#</th><th>시각</th><th>분류</th><th>내용</th><th>사람 기여</th><th>첨부</th></tr></thead>
+      <tbody id="e_list"></tbody></table>
+  </div>
+</section>
+
 </main>
 <script>
 const $ = (s, el = document) => el.querySelector(s);
@@ -194,6 +223,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   if (tab === "music") loadFacets();
   if (tab === "video" && !$("#v_list").children.length) loadVideo();
   if (tab === "text" && !$("#t_list").children.length) loadText();
+  if (tab === "evidence") loadEvidence();
 });
 
 // add
@@ -318,6 +348,37 @@ async function loadText(q) {
 $("#t_go").onclick = () => loadText($("#t_q").value.trim());
 $("#t_q").onkeydown = e => { if (e.key === "Enter") $("#t_go").click(); };
 $("#t_all").onclick = () => { $("#t_q").value = ""; loadText(); };
+
+// evidence
+const ECAT = {brickyard:"브릭 분할", generation:"음악 생성", mastering:"마스터링", composition:"작곡",
+              arrangement:"편곡", recording:"녹음", edit:"편집", other:"기타"};
+async function loadEvidence() {
+  const d = await api("/api/evidence");
+  $("#e_verify").innerHTML = d.verify.ok
+    ? `<span class="badge done">위조 검사 통과</span> 기록 ${d.verify.entries}건, 사슬이 끊긴 곳 없음`
+    : `<span class="badge error">위조 의심</span> ${d.verify.broken_at}번 기록: ${esc(d.verify.reason)}`;
+  $("#e_dir").textContent = "저장 위치: " + d.dir;
+  $("#e_list").innerHTML = d.records.map(r => `<tr><td>${r.seq}</td>
+      <td>${new Date(r.created_at).toLocaleString()}</td><td>${ECAT[r.category] || esc(r.category)}</td>
+      <td>${esc(r.summary)}${r.tool ? `<div class="hint">${esc(r.tool)}</div>` : ""}</td>
+      <td>${esc(r.human_contribution || "")}</td><td>${(r.attachments || []).length || ""}</td></tr>`).join("")
+    || `<tr><td colspan="6" class="empty">아직 기록이 없습니다.</td></tr>`;
+}
+$("#e_go").onclick = async () => {
+  const sum = $("#e_sum").value.trim();
+  if (!sum) { $("#e_msg").textContent = "무엇을 했는지 적어 주세요."; return; }
+  const fd = new FormData();
+  fd.append("category", $("#e_cat").value); fd.append("summary", sum);
+  fd.append("human_contribution", $("#e_human").value.trim()); fd.append("tool", $("#e_tool").value.trim());
+  for (const f of $("#e_files").files) fd.append("files", f);
+  $("#e_msg").textContent = "저장 중…";
+  try {
+    const r = await api("/api/evidence", {method: "POST", body: fd});
+    $("#e_msg").textContent = `저장했습니다: ${r.record} (첨부 ${r.attachments}개)`;
+    $("#e_sum").value = ""; $("#e_human").value = ""; $("#e_files").value = "";
+    loadEvidence();
+  } catch (e) { $("#e_msg").textContent = "실패: " + e.message; }
+};
 
 // open the tab named in the address (#music, #video …) so it can be bookmarked
 const start = $(`nav button[data-tab="${location.hash.slice(1)}"]`);

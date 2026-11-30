@@ -76,13 +76,42 @@ def process(kind: str, unit: Path, *, force: bool = False) -> str:
         with db.LOCK:
             db.replace_bricks(kind, sha, rows)
             db.record(sha, kind, str(unit), status="done", brick_count=len(rows), meta=meta)
+        _evidence(kind, unit, sha, "done", meta=meta, rows=rows)
         return f"done  {kind:5s} {unit.name}: 브릭 {len(rows)}개 ({meta['seconds']}s)"
     except Exception as exc:  # keep watching after a bad file
         with db.LOCK:
             db.record(sha, kind, str(unit), status="error", error=f"{exc}\n{traceback.format_exc()[-1500:]}")
+        _evidence(kind, unit, sha, "error", error=str(exc))
         return f"error {kind:5s} {unit.name}: {exc}"
     finally:
         STATE["current"] = None
+
+
+_BRICK_FILE_COLUMNS = {"music": ("audio",), "video": ("clip", "keyframe"), "text": ("path",)}
+
+
+def _evidence(kind: str, unit: Path, sha: str, status: str, *, meta: Optional[dict] = None,
+              rows: Optional[list] = None, error: Optional[str] = None) -> None:
+    """Append an immutable work record to the evidence store. Never fails the processing itself."""
+    from . import evidence
+
+    try:
+        files = [Path(r[c]) for r in rows or [] for c in _BRICK_FILE_COLUMNS[kind] if r.get(c)]
+        evidence.record(
+            "brickyard",
+            f"브릭 분할 {status}: {unit.name} ({kind}, 브릭 {len(rows or [])}개)",
+            {
+                "source": {"path": str(unit), "sha256": sha, "kind": kind},
+                "status": status, "error": error, "meta": meta or {},
+                "settings": {k: getattr(config, k) for k in (
+                    "BAR_LENGTHS", "BEATS_PER_BAR", "DEMUCS_MODEL", "SILENCE_DB", "FADE_MS", "SCENE_DETECTOR",
+                    "SCENE_THRESHOLD", "MIN_SCENE_SECONDS", "TEXT_CHUNK_CHARS", "CLIP_MODEL", "TEXT_EMBED_MODEL")},
+                "bricks": evidence.fingerprint(files),
+            },
+            tool=f"brickyard ({kind})",
+        )
+    except Exception as exc:
+        log(f"warn  evidence 기록 실패 ({unit.name}): {exc}")
 
 
 def initial_units() -> Dict[Path, str]:
