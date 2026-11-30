@@ -108,7 +108,6 @@ Each tool's `agent_skills[]` field bridges Layer 1 → Layer 3. See `skills/INDE
 | `novel-to-video` | `pipeline_defs/novel-to-video.yaml` | Long-form text to episodic video with character consistency |
 | `serial-drama` | `pipeline_defs/serial-drama.yaml` | Serialized micro-drama with a series layer (bible, episode plan, continuity ledger), pilot-first spending and series review |
 | `audiobook` | `pipeline_defs/audiobook.yaml` | EPUB/TXT/MD to multi-voice chaptered audiobook (m4b/mp3), VoxCPM voice design/clone |
-| `documentary-montage` | `pipeline_defs/documentary-montage.yaml` | Retrieval-first thematic montage |
 | `framework-smoke` | `pipeline_defs/framework-smoke.yaml` | Test harness |
 
 ## When Building New Pipelines
