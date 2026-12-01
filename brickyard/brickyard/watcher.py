@@ -5,6 +5,7 @@ Units of work:
   inbox/music/<folder>/...      one stem pack   -> stems as given
   inbox/video/**/<file>         one video
   inbox/text/**/<file>          one document
+  inbox/format/<folder>/...     one video-format code pack -> template bricks
 A unit is processed once it has been quiet for SETTLE_SECONDS. Units whose content
 hash is already loaded are skipped, so restarts and re-scans are cheap.
 """
@@ -43,7 +44,7 @@ def unit_for(path: Path) -> Optional[Tuple[str, Path]]:
     kind = parts[0]
     if path.suffix.lower() in config.PARTIAL_SUFFIXES:
         return None
-    if kind == "music" and len(parts) >= 3:
+    if kind in ("music", "format") and len(parts) >= 3:
         return kind, config.INBOX / kind / parts[1]
     if path.is_dir() or path.suffix.lower() not in config.KINDS[kind]:
         return None
@@ -74,6 +75,8 @@ def process(kind: str, unit: Path, *, force: bool = False) -> str:
         rows, meta = builder.build(unit, sha)
         meta["seconds"] = round(time.time() - t0, 1)
         with db.LOCK:
+            if kind == "format":
+                db.drop_superseded(kind, str(unit), sha)
             db.replace_bricks(kind, sha, rows)
             db.record(sha, kind, str(unit), status="done", brick_count=len(rows), meta=meta)
         _evidence(kind, unit, sha, "done", meta=meta, rows=rows)
@@ -87,7 +90,7 @@ def process(kind: str, unit: Path, *, force: bool = False) -> str:
         STATE["current"] = None
 
 
-_BRICK_FILE_COLUMNS = {"music": ("audio",), "video": ("clip", "keyframe"), "text": ("path",)}
+_BRICK_FILE_COLUMNS = {"music": ("audio",), "video": ("clip", "keyframe"), "text": ("path",), "format": ("path",)}
 
 
 def _evidence(kind: str, unit: Path, sha: str, status: str, *, meta: Optional[dict] = None,

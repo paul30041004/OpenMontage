@@ -14,6 +14,8 @@ KINDS = {
     "music": {".wav", ".mp3", ".flac", ".m4a", ".aif", ".aiff", ".ogg"},
     "video": {".mp4", ".mov", ".mkv", ".webm", ".m4v"},
     "text": {".txt", ".md", ".markdown"},
+    # a video format's code pack: composition, stage scripts, art direction, prompt recipes
+    "format": {".tsx", ".ts", ".py", ".md", ".json"},
 }
 # Browser / sync partial downloads never get processed.
 PARTIAL_SUFFIXES = {".crdownload", ".part", ".download", ".tmp", ".partial"}

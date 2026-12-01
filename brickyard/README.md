@@ -10,6 +10,7 @@
 | 음악 | Demucs `htdemucs_6s`로 6스템 분리 → librosa 박·마디 첫 박 → 스템별 4/8마디 브릭 (8ms 페이드, 무음 제거). 폴더를 넣으면 Suno 스템 묶음으로 보고 분리를 건너뜀 | 스템, BPM, 키, 마디 위치, 구간(A/B/C), 음량. 조건 검색 |
 | 비디오 | PySceneDetect `AdaptiveDetector`로 장면 경계 → ffmpeg로 장면별 MP4 + 가운데 프레임 JPEG | 길이, 해상도, fps. 대표 프레임 CLIP 인덱스로 문장 검색 |
 | 텍스트 | Chonkie `RecursiveChunker` (마크다운은 제목 → 문단 → 문장 순) 800자 단위 | 글자 위치, 가장 가까운 제목. 다국어 MiniLM 인덱스로 의미 검색(한국어 가능) |
+| 영상형식 | 직접 작성한 분할기: Remotion 합성은 최상위 선언 단위(장면·공용 조각·자막·배치), 스크립트는 파일 단위, 아트 디렉션은 `##` 제목 단위 | 파일·줄 범위, 역할, format.json의 장면 설명·부품 메모. MiniLM 의미 검색 + 낱말 일치 보정. 묶음 원본은 `pack/`에 그대로 |
 
 ## 폴더 (`BRICKYARD_ROOT`, 기본 `/Volumes/My Passport/OpenMontage/brickyard`)
 
@@ -17,6 +18,7 @@
 inbox/music/   노래 파일 하나 = 완성곡, 하위 폴더 하나 = 스템 묶음 (예: Suno Studio 스템 내보내기)
 inbox/video/   영상 파일
 inbox/text/    .txt / .md
+inbox/format/<묶음>/   .tsx / .ts / .py / .md / .json   (영상형식 코드 묶음 하나)
 bricks/<종류>/<이름>-<해시8>/   잘라 낸 브릭 파일
 pxt/           Pixeltable 저장소 (네이티브 실행)
 pxt-docker/    Pixeltable 저장소 (Docker 실행)
@@ -39,6 +41,7 @@ uv venv -p 3.12 .venv && uv pip install -p .venv/bin/python -r requirements.txt 
 .venv/bin/python -m brickyard search music --stem vocals --bars 8 --bpm-min 120 --bpm-max 150
 .venv/bin/python -m brickyard search video "밤하늘 아래 탑"
 .venv/bin/python -m brickyard search text "언어의 혼잡"
+.venv/bin/python -m brickyard search format "성경 구절 카드" --role component
 ```
 
 Python에서 직접:

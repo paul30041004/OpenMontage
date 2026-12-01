@@ -9,7 +9,9 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 import hashlib
+import shutil
 import threading
+from pathlib import Path
 
 import pixeltable as pxt
 import pixeltable_pgserver.postgres_server as _pg
@@ -58,9 +60,15 @@ SCHEMAS: Dict[str, Dict[str, Any]] = {
         "heading": Optional[pxt.String], "start_char": Optional[pxt.Int], "end_char": Optional[pxt.Int], "token_count": Optional[pxt.Int],
         "text": Optional[pxt.String], "path": Optional[pxt.String], "meta": Optional[pxt.Json],
     },
+    "format_bricks": {
+        "brick_id": pxt.String, "source_sha": Optional[pxt.String], "format": Optional[pxt.String], "project": Optional[pxt.String],
+        "file": Optional[pxt.String], "role": Optional[pxt.String], "name": Optional[pxt.String], "lang": Optional[pxt.String],
+        "start_line": Optional[pxt.Int], "end_line": Optional[pxt.Int], "code": Optional[pxt.String],
+        "description": Optional[pxt.String], "doc": Optional[pxt.String], "path": Optional[pxt.String], "meta": Optional[pxt.Json],
+    },
 }
 PRIMARY_KEYS = {"sources": "sha256"}
-BRICK_TABLE = {"music": "music_bricks", "video": "video_bricks", "text": "text_bricks"}
+BRICK_TABLE = {"music": "music_bricks", "video": "video_bricks", "text": "text_bricks", "format": "format_bricks"}
 
 
 def table(name: str) -> pxt.Table:
@@ -71,12 +79,16 @@ def setup() -> None:
     pxt.create_dir(DIR, if_exists="ignore")
     for name, schema in SCHEMAS.items():
         pxt.create_table(f"{DIR}.{name}", schema, primary_key=PRIMARY_KEYS.get(name, "brick_id"), if_exists="ignore")
-    # Embedding indexes are computed on insert: CLIP on video keyframes, multilingual MiniLM on text.
+    # Embedding indexes are computed on insert: CLIP on video keyframes, multilingual MiniLM on text and format docs.
     table("video_bricks").add_embedding_index(
         "keyframe", idx_name="keyframe_clip", embedding=clip.using(model_id=config.CLIP_MODEL), if_exists="ignore"
     )
     table("text_bricks").add_embedding_index(
         "text", idx_name="text_minilm", string_embed=sentence_transformer.using(model_id=config.TEXT_EMBED_MODEL),
+        if_exists="ignore",
+    )
+    table("format_bricks").add_embedding_index(
+        "doc", idx_name="doc_minilm", string_embed=sentence_transformer.using(model_id=config.TEXT_EMBED_MODEL),
         if_exists="ignore",
     )
 
@@ -94,6 +106,18 @@ def record(sha: str, kind: str, path: str, *, status: str, error: str | None = N
         "sha256": sha, "kind": kind, "path": path, "status": status, "error": error, "brick_count": brick_count,
         "meta": meta or {}, "processed_at": datetime.now(timezone.utc),
     }])
+
+
+def drop_superseded(kind: str, path: str, sha: str) -> None:
+    """Remove earlier loads of the same inbox unit (an edited format pack replaces its previous version)."""
+    src, t = table("sources"), table(BRICK_TABLE[kind])
+    old = list(src.where((src.path == path) & (src.sha256 != sha)).select(src.sha256, src.meta).collect())
+    for r in old:
+        t.delete(where=t.source_sha == r["sha256"])
+        src.delete(where=src.sha256 == r["sha256"])
+        out_dir = Path((r["meta"] or {}).get("dir", ""))
+        if out_dir.name and out_dir.resolve().is_relative_to(config.BRICKS.resolve() / kind) and out_dir.is_dir():
+            shutil.rmtree(out_dir)
 
 
 def replace_bricks(kind: str, sha: str, rows: List[Dict[str, Any]]) -> None:

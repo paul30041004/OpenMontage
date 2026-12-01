@@ -1,4 +1,4 @@
-"""Local web UI: drop files into the inboxes, watch progress, browse and play bricks.
+"""Local web UI: drop files into the inboxes (music, video, text, format packs), watch progress, browse and play bricks.
 
 Runs the inbox watcher in a background thread, so `python -m brickyard web` is the
 only process needed. Binds to 127.0.0.1 by default; media is served only from the
@@ -76,6 +76,14 @@ def create_app(watch: bool) -> FastAPI:
     def video(q: Optional[str] = None, limit: int = 24):
         return queries.video(q or None, limit=min(limit, 200))
 
+    @app.get("/api/format/facets")
+    def format_facets():
+        return queries.format_facets()
+
+    @app.get("/api/format")
+    def format_bricks(q: Optional[str] = None, role: Optional[str] = None, fmt: Optional[str] = None, limit: int = 30):
+        return queries.format(q or None, role=role or None, fmt=fmt or None, limit=min(limit, 300))
+
     @app.get("/api/text")
     def text(q: Optional[str] = None, limit: int = 20):
         return queries.text(q or None, limit=min(limit, 200))
@@ -86,8 +94,8 @@ def create_app(watch: bool) -> FastAPI:
             raise HTTPException(400, f"알 수 없는 종류: {kind}")
         dest = config.INBOX / kind
         if pack:
-            if kind != "music":
-                raise HTTPException(400, "스템 묶음은 음악에서만 쓸 수 있습니다.")
+            if kind not in ("music", "format"):
+                raise HTTPException(400, "묶음 폴더는 음악 스템과 영상형식에서만 쓸 수 있습니다.")
             dest = dest / _safe_name(pack)
         dest.mkdir(parents=True, exist_ok=True)
         saved, skipped = [], []

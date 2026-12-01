@@ -65,6 +65,7 @@ th { color: var(--muted); font-weight: 500; font-size: 13px; }
 .card .body { padding: 8px 10px; font-size: 13px; }
 .txt { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
 .txt .t { white-space: pre-wrap; margin-top: 6px; }
+.txt pre.t { font: 12px/1.5 ui-monospace, Menlo, monospace; max-height: 480px; overflow: auto; }
 .empty { color: var(--muted); padding: 20px 0; }
 a { color: var(--accent); }
 @media (max-width: 600px) { header, nav, main { padding-left: 16px; padding-right: 16px; } }
@@ -81,6 +82,7 @@ a { color: var(--accent); }
   <button data-tab="music">음악 브릭</button>
   <button data-tab="video">비디오 브릭</button>
   <button data-tab="text">텍스트 브릭</button>
+  <button data-tab="format">영상형식 브릭</button>
   <button data-tab="evidence">작업 기록</button>
 </nav>
 <main>
@@ -107,6 +109,13 @@ a { color: var(--accent); }
       <h3>텍스트</h3>
       <div>파일을 끌어 놓거나 클릭</div>
       <div class="ext">txt · md</div>
+      <div class="res"></div>
+    </div>
+    <div class="drop" data-kind="format">
+      <h3>영상형식</h3>
+      <div>한 형식의 코드 파일들을 끌어 놓거나 클릭</div>
+      <div class="ext">tsx · ts · py · md · json (format.json 선택)</div>
+      <input id="fmtName" placeholder="형식 묶음 이름 (예: scripture-longform__genesis-12)" onclick="event.stopPropagation()">
       <div class="res"></div>
     </div>
   </div>
@@ -169,6 +178,21 @@ a { color: var(--accent); }
   <div class="list" id="t_list"></div>
 </section>
 
+<section id="format">
+  <div class="panel">
+    <div class="row">
+      <label class="f">형식<select id="f_fmt"></select></label>
+      <label class="f">역할<select id="f_role"></select></label>
+      <input class="q" id="f_q" placeholder="찾을 장면·장치를 문장으로 (예: 성경 구절 조판, 두 사람의 길 지도, 인용 구간 자막 제외)">
+      <button class="b" id="f_go">찾기</button>
+      <button class="s" id="f_all">전체 보기</button>
+    </div>
+    <p class="hint">역할: scene 장면 · component 공용 조각 · captions 자막 · root 장면 배치 · pipeline 단계 스크립트 ·
+       art-direction 아트 디렉션 · prompt-recipe 이미지 프롬프트 · manifest 형식 설명. 묶음 전체 원본은 브릭 폴더의 pack/에 그대로 있습니다.</p>
+  </div>
+  <div class="list" id="f_list"></div>
+</section>
+
 <section id="evidence">
   <div class="panel">
     <div class="row">
@@ -202,7 +226,7 @@ a { color: var(--accent); }
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const media = (p, dl) => `/media?path=${encodeURIComponent(p)}${dl ? "&download=1" : ""}`;
-const KIND = {music: "음악", video: "비디오", text: "텍스트"};
+const KIND = {music: "음악", video: "비디오", text: "텍스트", format: "영상형식"};
 const STEM = {vocals:"보컬", backing_vocals:"코러스", drums:"드럼", bass:"베이스", guitar:"기타", piano:"피아노",
               keyboard:"키보드", synth:"신스", strings:"현악", brass:"금관", woodwinds:"목관", percussion:"타악", fx:"효과", other:"나머지"};
 const base = p => String(p || "").split("/").pop();
@@ -223,6 +247,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   if (tab === "music") loadFacets();
   if (tab === "video" && !$("#v_list").children.length) loadVideo();
   if (tab === "text" && !$("#t_list").children.length) loadText();
+  if (tab === "format" && !$("#f_list").children.length) { loadFormatFacets(); loadFormat(); }
   if (tab === "evidence") loadEvidence();
 });
 
@@ -246,6 +271,11 @@ async function upload(kind, files) {
     if (!name) { box.style.color = "var(--err)"; box.textContent = "스템 묶음의 곡 이름을 적어 주세요."; return; }
     fd.append("pack", name);
   }
+  if (kind === "format") {
+    const name = $("#fmtName").value.trim();
+    if (!name) { box.style.color = "var(--err)"; box.textContent = "형식 묶음 이름을 적어 주세요."; return; }
+    fd.append("pack", name);
+  }
   for (const f of files) fd.append("files", f);
   box.style.color = "var(--muted)"; box.textContent = `올리는 중… (${files.length}개)`;
   try {
@@ -260,7 +290,7 @@ async function refresh() {
   let s;
   try { s = await api("/api/status"); } catch (e) { $("#counts").textContent = "서버 연결 실패"; return; }
   const c = s.brick_counts;
-  $("#counts").textContent = `음악 ${c.music} · 비디오 ${c.video} · 텍스트 ${c.text} 브릭` + (s.watching ? " · 감시 중" : " · 감시 꺼짐");
+  $("#counts").textContent = `음악 ${c.music} · 비디오 ${c.video} · 텍스트 ${c.text} · 영상형식 ${c.format ?? 0} 브릭` + (s.watching ? " · 감시 중" : " · 감시 꺼짐");
   const cur = s.current ? `<span class="badge run">처리 중</span> ${KIND[s.current.kind]} · ${esc(s.current.name)}
       (${Math.round(Date.now() / 1000 - s.current.since)}초)` : "지금 처리 중인 파일 없음";
   const pend = s.pending.length ? `<div class="hint">대기: ${s.pending.map(p => esc(p.name)).join(", ")}</div>` : "";
@@ -348,6 +378,35 @@ async function loadText(q) {
 $("#t_go").onclick = () => loadText($("#t_q").value.trim());
 $("#t_q").onkeydown = e => { if (e.key === "Enter") $("#t_go").click(); };
 $("#t_all").onclick = () => { $("#t_q").value = ""; loadText(); };
+
+// format
+async function loadFormatFacets() {
+  const f = await api("/api/format/facets");
+  $("#f_fmt").innerHTML = `<option value="">전체</option>` + f.format.map(x => `<option>${esc(x)}</option>`).join("");
+  $("#f_role").innerHTML = `<option value="">전체</option>` + f.role.map(x => `<option>${esc(x)}</option>`).join("");
+}
+async function loadFormat(q) {
+  const params = {limit: 60};
+  if (q) params.q = q;
+  if ($("#f_fmt").value) params.fmt = $("#f_fmt").value;
+  if ($("#f_role").value) params.role = $("#f_role").value;
+  const rows = await api("/api/format?" + new URLSearchParams(params));
+  $("#f_list").innerHTML = rows.map(r => `<div class="txt">
+      <span class="chip">${esc(r.format)}</span><span class="chip">${esc(r.role)}</span>
+      <span class="chip">${esc(r.name)}</span><span class="hint">${esc(r.file)}:${r.start_line}–${r.end_line}</span>
+      ${r.score != null ? `<span class="hint">유사도 ${r.score.toFixed(3)}</span>` : ""}
+      <button class="s copy" style="float:right">코드 복사</button>
+      <a class="s" style="float:right;margin-right:6px" href="${media(r.path, true)}">받기</a>
+      ${r.description ? `<div class="hint" style="margin-top:6px">${esc(r.description)}</div>` : ""}
+      <details><summary class="hint">코드 보기</summary><pre class="t">${esc(r.code)}</pre></details></div>`).join("")
+    || `<div class="empty">영상형식 브릭이 없습니다.</div>`;
+  $("#f_list").querySelectorAll(".copy").forEach(b => b.onclick = () =>
+    navigator.clipboard.writeText(b.parentElement.querySelector("pre").textContent));
+}
+$("#f_go").onclick = () => loadFormat($("#f_q").value.trim());
+$("#f_q").onkeydown = e => { if (e.key === "Enter") $("#f_go").click(); };
+$("#f_all").onclick = () => { $("#f_q").value = ""; loadFormat(); };
+$("#f_fmt").onchange = $("#f_role").onchange = () => loadFormat($("#f_q").value.trim());
 
 // evidence
 const ECAT = {brickyard:"브릭 분할", generation:"음악 생성", mastering:"마스터링", composition:"작곡",

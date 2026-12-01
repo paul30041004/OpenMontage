@@ -9,7 +9,7 @@ from . import config
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(prog="brickyard", description="음악·비디오·텍스트 인박스를 브릭으로 잘라 Pixeltable에 적재")
+    ap = argparse.ArgumentParser(prog="brickyard", description="음악·비디오·텍스트·영상형식 인박스를 브릭으로 잘라 Pixeltable에 적재")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p_web = sub.add_parser("web", help="웹 화면 + 인박스 감시 (기본 http://127.0.0.1:8790)")
     p_web.add_argument("--host", default="127.0.0.1")
@@ -20,8 +20,9 @@ def main() -> None:
     p_scan.add_argument("--force", action="store_true", help="이미 적재된 것도 다시 처리")
     sub.add_parser("status", help="소스별 처리 상태와 브릭 수")
     p_s = sub.add_parser("search", help="브릭 검색")
-    p_s.add_argument("kind", choices=["music", "video", "text"])
-    p_s.add_argument("query", nargs="?", help="video/text: 의미 검색 문장")
+    p_s.add_argument("kind", choices=["music", "video", "text", "format"])
+    p_s.add_argument("query", nargs="?", help="video/text/format: 의미 검색 문장")
+    p_s.add_argument("--role", help="format: scene, component, pipeline, art-direction …")
     p_s.add_argument("--stem")
     p_s.add_argument("--bars", type=int)
     p_s.add_argument("--section")
@@ -51,6 +52,8 @@ def main() -> None:
         if args.kind == "music":
             res = queries.music(stem=args.stem, bars=args.bars, section=args.section, key=args.key,
                                 bpm_min=args.bpm_min, bpm_max=args.bpm_max, limit=args.limit)
+        elif args.kind == "format":
+            res = queries.format(args.query, role=args.role, limit=args.limit)
         elif not args.query:
             raise SystemExit("video/text 검색에는 검색 문장이 필요합니다.")
         else:

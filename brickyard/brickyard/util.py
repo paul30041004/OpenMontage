@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 from pathlib import Path
+from typing import List
 
 
 def slug(text: str) -> str:
@@ -23,3 +24,17 @@ def sha256_of(unit: Path) -> str:
             for block in iter(lambda: fh.read(1 << 20), b""):
                 h.update(block)
     return h.hexdigest()
+
+
+_PARTICLES = tuple("을를이가은는의에서로와과도만")
+
+
+def query_terms(query: str) -> List[str]:
+    """Query words with a trailing Korean particle dropped (자막을 -> 자막), 2+ chars only."""
+    out = []
+    for w in re.findall(r"[\w가-힣]+", query.lower()):
+        if len(w) >= 3 and w.endswith(_PARTICLES):
+            w = w[:-1]
+        if len(w) >= 2:
+            out.append(w)
+    return out

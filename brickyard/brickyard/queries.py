@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from . import db
+from .util import query_terms
 
 
 def _rows(q) -> List[Dict[str, Any]]:
@@ -64,6 +65,37 @@ def video(query: Optional[str] = None, limit: int = 12) -> List[Dict[str, Any]]:
             q = t.select(t.brick_id, t.title, t.scene, t.start_sec, t.end_sec, t.duration_sec, **cols)
             q = q.order_by(t.title, t.scene)
         return _rows(q.limit(int(limit)))
+
+
+def format_facets() -> Dict[str, List[Any]]:
+    with db.LOCK:
+        t = db.table("format_bricks")
+        rows = _rows(t.select(t.format, t.role))
+    return {k: sorted({r[k] for r in rows if r[k] is not None}) for k in ("format", "role")}
+
+
+def format(query: Optional[str] = None, role: Optional[str] = None, fmt: Optional[str] = None,
+           limit: int = 20) -> List[Dict[str, Any]]:
+    """Format bricks. A query ranks by embedding similarity plus a keyword bonus: the
+    multilingual MiniLM is weak on short Korean queries, and the bricks' names and
+    notes carry exact terms (제단, 자막, 인용) worth matching literally."""
+    with db.LOCK:
+        t = db.table("format_bricks")
+        cols = (t.brick_id, t.format, t.project, t.file, t.role, t.name, t.lang, t.start_line, t.end_line,
+                t.description, t.code, t.path)
+        conds = [c for c in (t.role == role if role else None, t.format == fmt if fmt else None) if c is not None]
+        q = t.select(*cols, score=t.doc.similarity(string=query)) if query else t.select(*cols)
+        if conds:
+            q = q.where(conds[0] & conds[1] if len(conds) == 2 else conds[0])
+        if not query:
+            return _rows(q.order_by(t.format, t.brick_id).limit(int(limit)))
+        rows = _rows(q)  # a format library is hundreds of bricks: rank all of them here
+    terms = query_terms(query)
+    for r in rows:
+        hay = f"{r['name']} {r['description'] or ''}".lower()
+        hit = sum(term in hay for term in terms) / len(terms) if terms else 0.0
+        r["score"] = round(float(r["score"]) + 0.3 * hit, 4)
+    return sorted(rows, key=lambda r: r["score"], reverse=True)[: int(limit)]
 
 
 def text(query: Optional[str] = None, limit: int = 10) -> List[Dict[str, Any]]:
