@@ -152,8 +152,10 @@ class VoxCPMTTS(BaseTool):
                    "--device", inputs.get("device", "mps"),
                    "--inference-timesteps", str(inputs.get("timesteps", 8))]
             if inputs.get("prompt_text"):
-                cmd += ["--prompt-text", inputs["prompt_text"]]
-            if control:
+                # the CLI only accepts --prompt-text together with --prompt-audio (the same reference clip)
+                # and refuses --control with it: the delivery then follows the reference clip itself
+                cmd += ["--prompt-audio", str(ref), "--prompt-text", inputs["prompt_text"]]
+            elif control:
                 cmd += ["--control", control]
         else:
             cmd = [str(VOXCPM_BIN), "design",
