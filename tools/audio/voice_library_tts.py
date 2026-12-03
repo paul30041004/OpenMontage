@@ -37,17 +37,20 @@ VOICE_LIB = ROOT / "voice_library"
 MANIFEST_PATH = VOICE_LIB / "voice_library.json"
 MANIFEST_50_PATH = VOICE_LIB / "voice_library_50.json"
 MANIFEST_HUMAN_50_PATH = VOICE_LIB / "voice_library_human_50.json"
+# voice_recipes/build.py output (verified anchors with transcripts), keyed "recipe/<id>"
+RECIPES_MANIFEST_PATH = Path("/Volumes/My Passport/OpenMontage/voice_recipes/voice_recipes_100.json")
 
 
 def _load_manifest() -> dict:
-    """모든 매니페스트(기본 5 + 숏폼 75 + 휴먼 50)를 병합해 반환."""
+    """모든 매니페스트(기본 5 + 숏폼 75 + 휴먼 50 + 레시피 100)를 병합해 반환."""
     merged = {"version": "1.0", "voices": {}}
-    for path in (MANIFEST_PATH, MANIFEST_50_PATH, MANIFEST_HUMAN_50_PATH):
+    for path, prefix in ((MANIFEST_PATH, ""), (MANIFEST_50_PATH, ""), (MANIFEST_HUMAN_50_PATH, ""),
+                         (RECIPES_MANIFEST_PATH, "recipe/")):
         if path.exists():
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
                 if data.get("voices"):
-                    merged["voices"].update(data["voices"])
+                    merged["voices"].update({prefix + k: v for k, v in data["voices"].items()})
             except Exception:
                 continue
     return merged
@@ -164,15 +167,21 @@ class VoiceLibraryTTS(BaseTool):
             if not voxcpm or voxcpm.get_status().name != "AVAILABLE":
                 return ToolResult(success=False, error="VoxCPM2 not available")
 
-            # anchor를 reference_audio로 클론 (음색 통일)
-            res = voxcpm.execute({
+            # anchor를 reference_audio로 클론 (음색 통일).
+            # anchor 전사(prompt_text)가 있고 감정을 따로 지정하지 않았으면 reference+continuation으로
+            # 말투까지 이어받는다 (VoxCPM2 권장 최대 유사도 모드, 이때 감정 제어는 쓸 수 없음).
+            job = {
                 "text": text,
                 "reference_audio": anchor_path,
-                "emotion": inputs.get("emotion") or voice.get("emotion"),
                 "device": inputs.get("device", voice.get("device", "mps")),
-                "timesteps": inputs.get("timesteps", 8),
+                "timesteps": inputs.get("timesteps", voice.get("steps", 8)),
                 "output_path": str(out),
-            })
+            }
+            if voice.get("prompt_text") and not inputs.get("emotion"):
+                job["prompt_text"] = voice["prompt_text"]
+            else:
+                job["emotion"] = inputs.get("emotion") or voice.get("emotion")
+            res = voxcpm.execute(job)
 
             if not res.success:
                 return res
